@@ -3,7 +3,7 @@ declare(strict_types=1);
 class webapp_image implements IteratorAggregate
 {
 	private $width, $height;
-	function __construct(private GdImage $image)
+	function __construct(public GdImage $image)
 	{
 		$this->width = imagesx($image);
 		$this->height = imagesy($image);
@@ -59,9 +59,31 @@ class webapp_image implements IteratorAggregate
 		imagesetpixel($this->image, $x, $y, $color);
 		return $this;
 	}
+	function noise(int $color = 0):static
+	{
+		$index = 0;
+		$bytes = random_bytes((int)ceil($this->width * $this->height / 8));
+		for ($y = 0; $y < $this->height; $y++)
+		{
+			for ($x = 0; $x < $this->width; $x++)
+			{
+				if ((ord($bytes[$index >> 3]) >> ($index & 7)) & 1)
+				{
+					$this->setpixel($x, $y, $color);
+				}
+				$index++;
+			}
+		}
+		return $this;
+	}
+	function polygon(array $points, int $color = 0):static
+	{
+		imagepolygon($this->image, $points, $color);
+		return $this;
+	}
 	// function polygon(array $points, bool $filled = FALSE, bool $open = FALSE):static
 	// {
-	// 	($filled ? 'imagefilledpolygon' : ($open ? 'imageopenpolygon' : 'imagepolygon'))($this->image, $points, count($points), $this->color);
+	// 	($filled ? 'imagefilledpolygon' : ($open ? 'imageopenpolygon' : 'imagepolygon'))($this->image, $points, 0);
 	// 	return $this;
 	// }
 	// function rectangle(int $x0, int $y0, int $x1, int $y1, bool $filled = FALSE):static
@@ -334,9 +356,57 @@ class webapp_image implements IteratorAggregate
 
 
 
+	static function captcha(int $size, int $angle, int ...$coords)
+	{
+		$noise = static::create($size, $size);
+		imagesetthickness($noise->image, 4);
+		
+		$noise->polygon(array_map(fn(int $v) => $v % $size, $coords));
+		$noise->noise();
+
+		$image = static::create($size * 2, $size);
+		imagesavealpha($image->image, TRUE);
+		$image->fill(0, 0, $image->colorallocatealpha(0, 0, 0, 127));
 
 
+		// $angle = random_int(0, 360);
+		// $angle = 30;
+		$center = (int)round($size * .5);
+		$radius = (int)round($size / 3);
+		$radiusSq = $radius * $radius;
+		$rad = deg2rad($angle);
+		$cos = cos($rad);
+		$sin = sin($rad);
+		// 5. 单次双重循环同时完成“左侧挖空”与“右侧旋转拷贝”
+		for ($x = 0; $x < $size; $x++)
+		{
+			for ($y = 0; $y < $size; $y++)
+			{
+				$dx = $x - $center;
+				$dy = $y - $center;
+				if ($dx * $dx + $dy * $dy > $radiusSq)
+				{
+					$image->setpixel($x, $y, $noise->colorat($x, $y));
+				}
+				else
+				{
+					$srcX = (int)round($center + ($dx * $cos - $dy * $sin));
+					$srcY = (int)round($center + ($dx * $sin + $dy * $cos));
 
+					if ($srcX >= 0 && $srcX < $size && $srcY >= 0 && $srcY < $size)
+					{
+						//$color = imagecolorat($noise, $srcX, $srcY);
+						$image->setpixel($size + $x, $y, $noise->colorat($srcX, $srcY));
+					}
+				}
+			}
+		}
+	
+	
+		return $image;
+	}
+
+	/*
 	static function captcha(array $result, int $width, int $height, string $font, int $size)
 	{
 		$offset = 0;
@@ -376,6 +446,7 @@ class webapp_image implements IteratorAggregate
 		}
 		return $image;
 	}
+	*/
 	static function qrcode(IteratorAggregate&Countable $draw, int $pixel = 4, int $margin = 4):static
 	{
 		$image = static::create($size = count($draw) + $margin * 2, $size);

@@ -223,6 +223,27 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 			&& is_array($acc = unpack("a{$length1}uid/a{$length2}pwd/a*add", $data, 10))
 				? $authenticate($acc['uid'], $acc['pwd'], $signtime, $acc['add']) : [];
 	}
+
+	static function captcha_random(int $expire, int $count):?string
+	{
+		return static::encrypt(pack('Pa*', static::time($expire), static::random(2 + 2 * max(3, $count))));
+	}
+	static function captcha_result(?string $random):?array
+	{
+		return is_string($binary = static::decrypt($random))
+			&& count($result = unpack('Pexpire/vangle/C*', $binary)) > 4
+			&& ($result['angle'] = ($result['angle'] % 355) + 3) ? array_values($result) : NULL;
+	}
+	static function captcha_verify(string $random, int $answer):bool
+	{
+	// 	is_array($result = static::captcha_result($random));
+	// 	var_dump($result[0] > static::time(), $answer, $result[1] - 3, $result[1] + 3);
+	// print_r($result);
+	// 	return false;
+		return is_array($result = static::captcha_result($random))
+			&& $result[0] > static::time() && $answer >= $result[1] - 3 && $answer <= $result[1] + 3;
+	}
+/*
 	static function captcha_random(int $length, int $expire):?string
 	{
 		$random = static::random($length * 3);
@@ -257,6 +278,7 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 	{
 		return is_array($result = static::captcha_result($random)) && $result[0] > static::time() && $result[1] === strtoupper($answer);
 	}
+*/
 	static function xml(mixed ...$params):webapp_xml
 	{
 		try
@@ -381,9 +403,15 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 			'admin_cookie'		=> 'webapp',
 			'admin_expire'		=> 604800,
 			//Captcha
-			'captcha_length'	=> 4,
-			'captcha_expire'	=> 99,
-			'captcha_params'	=> [210, 86, __DIR__ . '/static/fonts/ArchitectsDaughter_R.ttf', 28],
+			// 'captcha_length'	=> 4,
+			// 'captcha_params'	=> [210, 86, __DIR__ . '/static/fonts/ArchitectsDaughter_R.ttf', 28],
+			
+
+
+			'captcha_echo'		=> TRUE,
+			'captcha_size'		=> 210,
+			'captcha_line'		=> 6,
+			'captcha_expire'	=> 46,
 			//QRCode
 			'qrcode_echo'		=> TRUE,
 			'qrcode_ecc'		=> 0,
@@ -1088,19 +1116,19 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 	// }
 	function get_captcha(?string $random = NULL)
 	{
-		if ($this['captcha_length'])
+		if ($this['captcha_echo'])
 		{
 			if ($result = static::captcha_result($random))
 			{
 				if ($this->nonematch(NULL))
 				{
-					$this->response_content_type('image/jpeg');
-					webapp_image::captcha($result, ...$this['captcha_params'])->jpeg($this->buffer);
+					$this->response_content_type('image/png');
+					webapp_image::captcha($this['captcha_size'], ...array_slice($result, 1))->png($this->buffer);
 					return;
 				}
 				return 304;
 			}
-			if ($random = static::captcha_random($this['captcha_length'], $this['captcha_expire']))
+			if ($random = static::captcha_random($this['captcha_expire'], $this['captcha_line']))
 			{
 				$this->response_content_type("text/plain; charset={$this['app_charset']}");
 				$this->echo($random);

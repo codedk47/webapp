@@ -1143,7 +1143,7 @@ class webapp_form implements ArrayAccess
 				$input ??= $this->context->request_content((string)$this->xml['enctype']);
 				if (isset($this->captcha) && (isset($input['captcha_encrypt'], $input['captcha_decrypt'])
 					&& is_string($input['captcha_encrypt']) && is_string($input['captcha_decrypt'])
-					&& $this->context->captcha_verify($input['captcha_encrypt'], $input['captcha_decrypt'])) === FALSE) {
+					&& $this->context->captcha_verify($input['captcha_encrypt'], intval($input['captcha_decrypt']))) === FALSE) {
 					$field = 'captcha_decrypt';
 					break;
 				}
@@ -1208,31 +1208,80 @@ class webapp_form implements ArrayAccess
 	}
 	function captcha(string $name):?webapp_html
 	{
-		if ($this->webapp && $this->webapp['captcha_length'])
+		if ($this->webapp && $this->webapp['captcha_echo'])
 		{
 			$this->captcha = $this->fieldset($name);
+			$this->captcha->append('div');
 			$this->field('captcha_encrypt');
-			$this->field('captcha_decrypt', 'text', [
-				'placeholder' => 'Type following captcha',
-				'onfocus' => 'this.select()',
+			$this->field('captcha_decrypt', 'range', [
+				'value' => 0,
+				'step' => 1,
+				'min' => 0,
+				'max' => 360,
 				'required' => NULL
 			]);
 			if ($this->echo)
 			{
-				$this->fields['captcha_encrypt']['value'] = $this->webapp->captcha_random($this->webapp['captcha_length'], $this->webapp['captcha_expire']);
+				$this->fields['captcha_encrypt']['value'] = $this->webapp->captcha_random($this->webapp['captcha_expire'], $this->webapp['captcha_line']);
+				$this->captcha['class'] = 'captcha';
 				$this->captcha->setattr('disabled');
-				$this->fieldset()->append('img', [
-					'onload' => 'this.parentNode.previousElementSibling.firstElementChild.nextElementSibling.nextElementSibling.value="";this.parentNode.previousElementSibling.disabled=false',
-					'onclick' => '(function(i,f){if(!f.disabled){f.disabled=!!fetch("?captcha").then(r=>r.ok?r.text():Promise.reject()).then(r=>i.src=`?captcha/${f.firstElementChild.nextElementSibling.value=r}`,()=>i.onload())}}(this,this.parentNode.previousElementSibling))',
-					'onerror' => 'this.onload()',
+
+
+
+
+
+				$this->captcha->div['onclick'] = '(function(i,f){if(!f.disabled){f.disabled=!!fetch("?captcha").then(r=>r.ok?r.text():Promise.reject()).then(r=>i.src=`?captcha/${f.lastElementChild.previousElementSibling.value=r}`,()=>i.onload())}}(this.firstElementChild,this.parentNode))';
+
+				$this->captcha->div->append('img', [
 					'src' => "?captcha/{$this->fields['captcha_encrypt']['value']}",
-					'width' => $this->webapp['captcha_params'][0],
-					'height' => $this->webapp['captcha_params'][1],
-					'style' => 'cursor:pointer']);
-				$this->fieldset = $this->captcha;
+					'width' => $this->webapp['captcha_size'],
+					'height' => $this->webapp['captcha_size'],
+					'onload' => 'this.nextElementSibling.src=this.src;this.nextElementSibling.style.transform=`rotate(${this.parentNode.nextElementSibling.nextElementSibling.value=0}deg)`;this.parentNode.parentNode.disabled=false'
+				]);
+				$this->captcha->div->append('img', [
+					'src' => 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
+					'width' => $this->webapp['captcha_size'],
+					'height' => $this->webapp['captcha_size']
+				]);
+
+				$this->fields['captcha_decrypt']['oninput'] = 'this.previousElementSibling.previousElementSibling.lastElementChild.style.transform=`rotate(${this.value}deg)`';
+
+
+				// $this->fieldset()->append('img', [
+				// 	'onload' => 'this.parentNode.previousElementSibling.firstElementChild.nextElementSibling.nextElementSibling.value=0;this.parentNode.previousElementSibling.disabled=false',
+				// 	'onclick' => '(function(i,f){if(!f.disabled){f.disabled=!!fetch("?captcha").then(r=>r.ok?r.text():Promise.reject()).then(r=>i.src=`?captcha/${f.firstElementChild.nextElementSibling.value=r}`,()=>i.onload())}}(this,this.parentNode.previousElementSibling))',
+				// 	'onerror' => 'this.onload()',
+				// 	'src' => "?captcha/{$this->fields['captcha_encrypt']['value']}",
+				// 	'width' => $this->webapp['captcha_size'],
+				// 	'height' => $this->webapp['captcha_size'],
+				// 	'style' => 'cursor:pointer;object-fit: cover;object-position: left;']);
 			}
-			unset($this->fields['captcha_encrypt'], $this->fields['captcha_decrypt']);
 		}
+		// if ($this->webapp && $this->webapp['captcha_length'])
+		// {
+		// 	$this->captcha = $this->fieldset($name);
+		// 	$this->field('captcha_encrypt');
+		// 	$this->field('captcha_decrypt', 'text', [
+		// 		'placeholder' => 'Type following captcha',
+		// 		'onfocus' => 'this.select()',
+		// 		'required' => NULL
+		// 	]);
+		// 	if ($this->echo)
+		// 	{
+		// 		$this->fields['captcha_encrypt']['value'] = $this->webapp->captcha_random($this->webapp['captcha_length'], $this->webapp['captcha_expire']);
+		// 		$this->captcha->setattr('disabled');
+		// 		$this->fieldset()->append('img', [
+		// 			'onload' => 'this.parentNode.previousElementSibling.firstElementChild.nextElementSibling.nextElementSibling.value="";this.parentNode.previousElementSibling.disabled=false',
+		// 			'onclick' => '(function(i,f){if(!f.disabled){f.disabled=!!fetch("?captcha").then(r=>r.ok?r.text():Promise.reject()).then(r=>i.src=`?captcha/${f.firstElementChild.nextElementSibling.value=r}`,()=>i.onload())}}(this,this.parentNode.previousElementSibling))',
+		// 			'onerror' => 'this.onload()',
+		// 			'src' => "?captcha/{$this->fields['captcha_encrypt']['value']}",
+		// 			'width' => $this->webapp['captcha_params'][0],
+		// 			'height' => $this->webapp['captcha_params'][1],
+		// 			'style' => 'cursor:pointer']);
+		// 		$this->fieldset = $this->captcha;
+		// 	}
+		// 	unset($this->fields['captcha_encrypt'], $this->fields['captcha_decrypt']);
+		// }
 		return $this->captcha ?? NULL;
 	}
 	function novalidate():static

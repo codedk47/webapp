@@ -538,6 +538,36 @@ form[class|=webapp]{
 			flex-grow: 1;
 		}
 	}
+	>fieldset.captcha{
+		flex-direction: column;
+		>div{
+			position: relative;
+			overflow: hidden;
+			cursor: pointer;
+			>img{
+				display: block;
+				object-fit: cover;
+				&:first-child{
+					object-position: left;
+				}
+				&:last-child{
+					object-position: right;
+					position: absolute;
+					inset: 0;
+				}
+			}
+			
+	
+			// position: relative;
+			// cursor: pointer;
+			// object-fit: cover;
+			// object-position: left;
+			// &:after{
+			// 	position: absolute;
+			// 	content: "asdasd";
+			// }
+		}
+	}
 }
 table[class|=webapp]{
 	//table-layout: fixed;
