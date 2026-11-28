@@ -39,7 +39,12 @@ class webapp_image implements IteratorAggregate
 	{
 		return imagecolorat($this->image, $x, $y);
 	}
-	function arc(int $x, int $y, int $width, int $height, int $start, int $end, int $color, ?int $style = NULL)
+	function setthickness(int $thickness = 1):static
+	{
+		imagesetthickness($this->image, $thickness);
+		return $this;
+	}
+	function arc(int $x, int $y, int $width, int $height, int $start, int $end, int $color, ?int $style = NULL):static
 	{
 		($style === NULL ? 'imagearc' : 'imagefilledarc')($this->image, ...func_get_args());
 		return $this;
@@ -351,33 +356,25 @@ class webapp_image implements IteratorAggregate
 		return $color << 21 & 0x800000 | $color << 14 & 0x8000 | $color << 7 & 0x80;
 	}
 
-
-
-
-
-
 	static function captcha(int $size, int $angle, int ...$coords)
 	{
-		$noise = static::create($size, $size);
-		imagesetthickness($noise->image, 4);
-		
-		$noise->polygon(array_map(fn(int $v) => $v % $size, $coords));
-		$noise->noise();
-
-		$image = static::create($size * 2, $size);
-		imagesavealpha($image->image, TRUE);
-		$image->fill(0, 0, $image->colorallocatealpha(0, 0, 0, 127));
-
-
-		// $angle = random_int(0, 360);
-		// $angle = 30;
 		$center = (int)round($size * .5);
 		$radius = (int)round($size / 3);
-		$radiusSq = $radius * $radius;
+
+		$source = static::create($size, $size)
+			->setthickness(4)
+			->polygon(array_map(fn(int $byte) => $byte % $size, $coords))
+			->noise()
+			->arc($center, $center, $r2 = $radius * 2, $r2, 0, 360, 0xffffff);
+
+		$image = static::create($size * 2, $size);
+		$image->fill(0, 0, $image->colorallocatealpha(0, 0, 0, 127));
+		imagesavealpha($image->image, TRUE);
+
 		$rad = deg2rad($angle);
 		$cos = cos($rad);
 		$sin = sin($rad);
-		// 5. 单次双重循环同时完成“左侧挖空”与“右侧旋转拷贝”
+		$radiusSq = $radius * $radius;
 		for ($x = 0; $x < $size; $x++)
 		{
 			for ($y = 0; $y < $size; $y++)
@@ -386,23 +383,19 @@ class webapp_image implements IteratorAggregate
 				$dy = $y - $center;
 				if ($dx * $dx + $dy * $dy > $radiusSq)
 				{
-					$image->setpixel($x, $y, $noise->colorat($x, $y));
+					$image->setpixel($x, $y, $source->colorat($x, $y));
 				}
 				else
 				{
 					$srcX = (int)round($center + ($dx * $cos - $dy * $sin));
 					$srcY = (int)round($center + ($dx * $sin + $dy * $cos));
-
 					if ($srcX >= 0 && $srcX < $size && $srcY >= 0 && $srcY < $size)
 					{
-						//$color = imagecolorat($noise, $srcX, $srcY);
-						$image->setpixel($size + $x, $y, $noise->colorat($srcX, $srcY));
+						$image->setpixel($size + $x, $y, $source->colorat($srcX, $srcY));
 					}
 				}
 			}
 		}
-	
-	
 		return $image;
 	}
 
