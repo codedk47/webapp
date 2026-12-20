@@ -53,5 +53,6 @@ return new class extends webapp;
 
 *开始测试*
 
-## License
-This project is licensed under the [Apache License 2.0](LICENSE).
+## 许可证 (License)
+
+本项目采用 [Apache License 2.0](LICENSE) 进行许可，详情请参阅项目根目录下的 `LICENSE` 文件。
