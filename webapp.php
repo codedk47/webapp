@@ -1,5 +1,5 @@
 <?php
-// Copyright 2023 ZERONETA
+// Copyright 2011 ZERONETA
 // SPDX-License-Identifier: Apache-2.0
 declare(strict_types=1);
 require 'webapp_filter.php';

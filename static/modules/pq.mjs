@@ -1,5 +1,5 @@
-//Core by ZERONETA
-//不要压缩先观察一段时间
+// Copyright 2011 ZERONETA
+// SPDX-License-Identifier: Apache-2.0
 ;export default ((global, undefined)=>
 {
 	const//JavaScript 标准库 let's go ES6
