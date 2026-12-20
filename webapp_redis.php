@@ -4,11 +4,26 @@ declare(strict_types=1);
 #https://github.com/phpredis/phpredis?tab=readme-ov-file
 class webapp_redis extends Redis
 {
+	public webapp $webapp;
 	public array $errors = [];
-	function __construct(public readonly webapp $webapp, ...$open)
+	function __construct(...$open)
 	{
 		$this->pconnect(...$open ? $open : ['127.0.0.1', 6379]);
 	}
+	function test()
+	{
+		$this->set('key', 'string value');
+		print_r($this->info('CPU'));
+		var_dump( $this->dbSize() );
+	}
+	function sign_in_try(string $id, int $maxtry = 4, int $locksecond = 600, string $prefix = 'sit:'):bool
+	{
+		$count = $this->incr($key = $prefix . $id);
+		$count || $this->expire($key, $locksecond);
+		return $maxtry ? $count < $maxtry : $this->unlink($key) === 1;
+	}
+
+
 	function dosevasive(int $count = 30, int $denytime = 600):bool
 	{
 		$this->expire($key = $this->webapp->iphex($this->webapp->request_ip(TRUE)),

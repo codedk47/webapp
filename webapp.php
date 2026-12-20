@@ -223,7 +223,6 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 			&& is_array($acc = unpack("a{$length1}uid/a{$length2}pwd/a*add", $data, 10))
 				? $authenticate($acc['uid'], $acc['pwd'], $signtime, $acc['add']) : [];
 	}
-
 	static function captcha_random(int $expire, int $count):?string
 	{
 		return static::encrypt(pack('Pa*', static::time($expire), static::random(2 + 2 * max(3, $count))));
@@ -236,10 +235,6 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 	}
 	static function captcha_verify(string $random, int $answer):bool
 	{
-	// 	is_array($result = static::captcha_result($random));
-	// 	var_dump($result[0] > static::time(), $answer, $result[1] - 3, $result[1] + 3);
-	// print_r($result);
-	// 	return false;
 		return is_array($result = static::captcha_result($random))
 			&& $result[0] > static::time() && $answer >= $result[1] - 3 && $answer <= $result[1] + 3;
 	}
@@ -430,7 +425,7 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 			//Misc
 			'copy_webapp'		=> 'Web Application v' . self::version,
 			'smtp_url'			=> 'ssl://user:pass@smtp.gmail.com:465',
-			'gzip_level'		=> 0,
+			#deprecated'gzip_level'		=> 0,
 			'manifests'			=> [],]];
 		[$this->route, $this->entry] = method_exists($this, $route = sprintf('%s_%s', $this['request_method'],
 			$track = preg_match('/^[-\w]+(?=\/([\-\w]*))?/', $this['request_query'], $entry)
@@ -524,14 +519,14 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 			}
 			if (property_exists($this, 'buffer'))
 			{
-				if ($this['gzip_level']
-					&& ftell($this->buffer)
-					&& is_string($encoding = $this->request_header('Accept-Encoding'))
-					&& stripos($encoding, 'gzip') !== FALSE
-					&& stream_filter_append($this->buffer, 'zlib.deflate', STREAM_FILTER_READ,
-						['level' => $this['gzip_level'], 'window' => 31, 'memory' => 9])) {
-					$this->io->response_header('Content-Encoding: gzip');
-				}
+				// if ($this['gzip_level']
+				// 	&& ftell($this->buffer)
+				// 	&& is_string($encoding = $this->request_header('Accept-Encoding'))
+				// 	&& stripos($encoding, 'gzip') !== FALSE
+				// 	&& stream_filter_append($this->buffer, 'zlib.deflate', STREAM_FILTER_READ,
+				// 		['level' => $this['gzip_level'], 'window' => 31, 'memory' => 9])) {
+				// 	$this->io->response_header('Content-Encoding: gzip');
+				// }
 				// $this->io->response_header('Content-Length: ' . strlen($data = (string)$this));
 				// $this->io->response_content($data);
 				$this->io->response_content((string)$this);
@@ -632,7 +627,7 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 		$set = require "{$prefix}{$localed}.php";
 		return $localed;
 	}
-	function locales(&$set):string
+	function locally(&$set):string
 	{
 		return $this->locale($set, __DIR__ . '/extend/locale/', 'zh-CN', 'en', 'km-KH', 'ja-JP', 'ko');
 	}
@@ -849,8 +844,8 @@ abstract class webapp extends stdClass implements ArrayAccess, Stringable, Count
 	}
 	function redis():webapp_redis
 	{
-		$redis = new webapp_redis($this, ...$this['redis_open']);
-		$this['redis_auth'] && $redis->auth($this['redis_auth']);
+		$redis = new webapp_redis(...$this['redis_open']);
+		//$this['redis_auth'] && $redis->auth($this['redis_auth']);
 		return $this($redis);
 	}
 	//request
