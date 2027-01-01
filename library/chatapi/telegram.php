@@ -26,7 +26,7 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 
 
 
-			parent::__construct($message);
+			parent::__construct($data);
 		}
 		else
 		{
