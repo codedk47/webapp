@@ -11,11 +11,28 @@ https://core.telegram.org/bots/api#available-methods
 */
 class webapp_client_telegram_message extends ArrayObject implements Stringable
 {
-	public readonly int $update_id;
-	function __construct(array $message)
+	public private(set) int $update_id, $message_id, $from_id, $chat_id;
+	public private(set) bool $private = TRUE;
+	public private(set) array $entities = [];
+	function __construct(array $data)
 	{
+		if (isset($data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id']))
+		{
+			[$this->update_id, $this->message_id, $this->from_id, $this->chat_id, $this->private, $this->entities] = [
+				$data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id'],
+				($data['message']['chat']['type'] ?? NULL) === 'private',
+				$data['message']['entities'] ?? []
+			];
 
-		parent::__construct($message);
+
+
+			parent::__construct($message);
+		}
+		else
+		{
+			parent::__construct([]);
+		}
+		
 
 
 
@@ -65,6 +82,22 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 		// 	$this->reply_message((string)$error);
 		// }
 	}
+	function entities(string $type):array
+	{
+		$all = [];
+		foreach ($this->entities as $entities)
+		{
+			if ($entities['type'] === $type)
+			{
+				$all[] = substr($data['message']['text'], $entities['offset'], $entities['length']);
+			}
+		}
+		return $all;
+	}
+	function mention(string $name):bool
+	{
+		return in_array($name, $this->entities('mention'), TRUE);
+	}
 
 	// function text(int $offset = 0, int $length = NULL):string
 	// {
@@ -78,6 +111,10 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 	// {
 	// 	return $hits > 0 || $this->reply_message((string)$this);
 	// }
+	function  __invoke():static
+	{
+
+	}
 	function __toString():string
 	{
 		return json_encode($this->getArrayCopy(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -85,6 +122,15 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 	function dumpto(string $filename):bool
 	{
 		return file_put_contents($filename, (string)$this) !== FALSE;
+	}
+	function reply():string
+	{
+		return json_encode([
+			'method' => 'sendMessage',
+			'chat_id' => $this->chat_id,
+			'text' => "收到消息：{$data['message']['text']}",
+			'reply_to_message_id' => $this->message_id,
+		], JSON_UNESCAPED_UNICODE);
 	}
 	// function reply_message(string $text, bool $private = FALSE):bool
 	// {
