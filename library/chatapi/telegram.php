@@ -132,6 +132,33 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 			'reply_to_message_id' => $this->message_id,
 		], JSON_UNESCAPED_UNICODE);
 	}
+	function reply_markup():string
+	{
+		return json_encode([
+			'method' => 'sendMessage',
+			'chat_id' => $this->chat_id,
+			'text' => '请选择操作：',
+			'reply_markup' => [
+				// 二维数组：外层代表“行”，内层代表同一行里的“列”
+				'inline_keyboard' => [
+					// 第一行：两个按钮并排
+					[
+						['text' => '✅ 确认执行', 'callback_data' => 'action_confirm'],
+						['text' => '❌ 取消操作', 'callback_data' => 'action_cancel'],
+					],
+					// 第二行：一个独占整行的网页跳转按钮
+					[
+						['text' => '🌐 访问官网', 'url' => 'https://telegram.org'],
+					],
+					// 第三行：复制到剪贴板按钮（Bot API 7.11+ 支持）
+					[
+						['text' => '📋 复制邀请码', 'copy_text' => ['text' => 'VIP888']],
+					],
+				],
+			],
+			'reply_to_message_id' => $this->message_id,
+		], JSON_UNESCAPED_UNICODE);
+	}
 	// function reply_message(string $text, bool $private = FALSE):bool
 	// {
 	// 	return $this->send_message($this[$private ? 'from' : 'chat']['id'], $text);
