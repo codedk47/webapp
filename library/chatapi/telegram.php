@@ -11,26 +11,49 @@ https://core.telegram.org/bots/api#available-methods
 */
 class webapp_client_telegram_message extends ArrayObject implements Stringable
 {
-	public private(set) int $update_id, $message_id, $from_id, $chat_id;
+	//public private(set) ?int $update_id, $message_id, $from_id, $chat_id;
+	public private(set) ?string $event;
 	public private(set) bool $private = TRUE;
 	public private(set) array $entities = [];
-	function __construct(array $data)
+
+
+	function __construct(public readonly ?array $data = NULL)
 	{
-		if (isset($data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id']))
+		parent::__construct();
+		if (isset($data['update_id']))
 		{
-			[$this->update_id, $this->message_id, $this->from_id, $this->chat_id, $this->private, $this->entities] = [
-				$data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id'],
-				($data['message']['chat']['type'] ?? NULL) === 'private',
-				$data['message']['entities'] ?? []
-			];
+			next($data);
+			$this->event = key($data);
+			//$this->update_id = $data['update_id'];
+
+			
+			// if (method_exists($this, ))
+			// {
+			// 	call_user_func([$this, "handle_{$method}"], $data)
+			// 	$this->"handle_{$method}"($data);
+			// }
+
+			
+
+			// // match (TRUE)
+			// // {
+			// // 	isset($data['message']) => ,
+			// // 	 => ,
+			// // }
+
+			// // //, $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id']
 
 
-
-			parent::__construct($data);
+			// // // [$this->update_id, $this->message_id, $this->from_id, $this->chat_id, $this->private, $this->entities] = [
+			// // // 	$data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id'],
+			// // // 	($data['message']['chat']['type'] ?? NULL) === 'private',
+			// // // 	$data['message']['entities'] ?? []
+			// // // ];
+			parent::__construct(['event' => $this->event]);
 		}
 		else
 		{
-			parent::__construct([]);
+			parent::__construct(['chat_id' => $this->chat_id = $data]);
 		}
 		
 
@@ -123,6 +146,20 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 	{
 		return file_put_contents($filename, (string)$this) !== FALSE;
 	}
+	function response()
+	{
+		
+	}
+	function text(string $message):static
+	{
+		$this['text'] = $message;
+		return $this;
+	}
+	function markup(array $contents, string $type = 'inline_keyboard'):static
+	{
+		$this['reply_markup'][$type] = $contents;
+		return $this;
+	}
 	function reply():string
 	{
 		return json_encode([
@@ -188,6 +225,10 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 			default => is_array($message) ? $message : NULL
 		}) ? $data : []);
 	}
+	static function to(int $chat_id):static
+	{
+
+	}
 }
 class webapp_client_telegram_bot extends webapp_client_http
 {
@@ -199,7 +240,7 @@ class webapp_client_telegram_bot extends webapp_client_http
 	}
 	function api(string $method, &$result, ?array $data = NULL):bool
 	{
-		if ($this->request($data === NULL ? 'GET' : 'POST', "{$this->url}{$method}", $data)
+		if ($this->request($data === NULL ? 'GET' : 'POST', "{$this->url}{$method}", $data, 'application/json')
 			&& is_array($content = $this->content())
 			&& isset($content['ok'], $content['result'])
 			&& $content['ok']) {
@@ -239,23 +280,20 @@ class webapp_client_telegram_bot extends webapp_client_http
 		return $this->api('getMe');
 	}
 	#https://core.telegram.org/bots/api#sendmessage
-	function send_message(int|string $chat_id, string $text):array
+	// function send_message(int|string $chat_id, string $text):array
+	// {
+	// 	return $this->api('sendMessage', ['chat_id' => $chat_id, 'text' => $text]);
+	// }
+	function new_message(int $chat_id):webapp_client_telegram_message
 	{
-		return $this->api('sendMessage', ['chat_id' => $chat_id, 'text' => $text]);
+		return new webapp_client_telegram_message($chat_id);
 	}
-	function message():webapp_client_telegram_message
+	function send_message(webapp_client_telegram_message $message):bool
 	{
-		$message = new webapp_client_telegram_message;
+		print_r( $message->getArrayCopy());
 
-
-
-
-
-
-		return $message;
-
+		return $this->api('sendMessage', $result, $message->getArrayCopy());
 	}
-
 	static function token(string $token):static
 	{
 		return new static($token);
