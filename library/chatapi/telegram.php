@@ -1,0 +1,190 @@
+<?php
+declare(strict_types=1);
+/*
+1.登录 Telegram 并转到 https://telegram.me/botfather
+2.点击网页界面中的 Start 按钮或输入 /start
+3.点击或输入 /newbot 并输入名称
+4.为聊天机器人输入一个用户名，该名称应以“bot”结尾（例如 garthsweatherbot）
+5.复制生成的访问令牌
+https://api.telegram.org/bot{token}/{method}
+https://core.telegram.org/bots/api#available-methods
+*/
+class webapp_client_telegram_message extends ArrayObject implements Stringable
+{
+	public readonly int $update_id;
+	function __construct(array $message)
+	{
+
+		parent::__construct($message);
+
+
+
+		// if ($message === NULL)
+		// {
+		// 	$message = $webapp->request_content();
+		// 	$this->update_id = $message['update_id'];
+		// 	parent::__construct($message['message'], ArrayObject::STD_PROP_LIST);
+		// }
+		// else
+		// {
+		// 	$this->update_id = 0;
+		// 	parent::__construct($message, ArrayObject::STD_PROP_LIST);
+		// }
+		// //$this['chat']['id'], $this['from']['id']
+		// $callbacks = [];
+		// if (isset($this['entities']))
+		// {
+		// 	foreach ($this['entities'] as $entitie)
+		// 	{
+		// 		if ($entitie['type'] === 'bot_command'
+		// 			&& method_exists($this, $command = 'cmd_' . $this->text($entitie['offset'] + 1, $entitie['length'] - 1))) {
+		// 			$extend = $this->text($entitie['offset'] + $entitie['length']);
+		// 			$callbacks[$command] = $extend ? explode(' ', $extend) : [];
+		// 		}
+		// 	}
+		// }
+		// try
+		// {
+		// 	if ($this(count($callbacks)))
+		// 	{
+		// 		foreach ($callbacks as $method => $params)
+		// 		{
+		// 			if (count($params) >= (new ReflectionMethod($this, $method))->getNumberOfRequiredParameters())
+		// 			{
+		// 				$this->{$method}(...$params);
+		// 			}
+		// 			else
+		// 			{
+		// 				$this->reply_message('The command parameter is not enough');
+		// 			}
+		// 		}
+		// 	}
+		// }
+		// catch (Error $error)
+		// {
+		// 	$this->reply_message((string)$error);
+		// }
+	}
+
+	// function text(int $offset = 0, int $length = NULL):string
+	// {
+	// 	return substr($this['text'], $offset, $length);
+	// }
+	// function send_message(int|string $chat_id, string $text):bool
+	// {
+	// 	return array_key_exists('message_id', $this->webapp->telegram->send_message($chat_id, $text));
+	// }
+	// function __invoke(int $hits):bool
+	// {
+	// 	return $hits > 0 || $this->reply_message((string)$this);
+	// }
+	function __toString():string
+	{
+		return json_encode($this->getArrayCopy(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+	}
+	function dumpto(string $filename):bool
+	{
+		return file_put_contents($filename, (string)$this) !== FALSE;
+	}
+	// function reply_message(string $text, bool $private = FALSE):bool
+	// {
+	// 	return $this->send_message($this[$private ? 'from' : 'chat']['id'], $text);
+	// }
+	// function cmd_start()
+	// {
+	// 	$commands = ['Supported commands:'];
+	// 	foreach (get_class_methods($this) as $command)
+	// 	{
+	// 		if (str_starts_with($command, 'cmd_'))
+	// 		{
+	// 			$commands[] = '/' . substr($command, 4);
+	// 		}
+	// 	}
+	// 	$this->reply_message(join("\n", $commands));
+	// }
+	// function cmd_version()
+	// {
+	// 	$this->reply_message($this->webapp['copy_webapp']);
+	// }
+	static function from(string|array|webapp $message):static
+	{
+		return new static(is_array($data = match (TRUE)
+		{
+			$message instanceof webapp => $message->request_content(),
+			is_string($message) && json_validate($message) => json_decode($message, TRUE),
+			default => is_array($message) ? $message : NULL
+		}) ? $data : []);
+	}
+}
+class webapp_client_telegram_bot extends webapp_client_http
+{
+	//public private(set) array $response;
+	function __construct(string $token)
+	{
+		parent::__construct("https://api.telegram.org/bot{$token}/");
+		//$this->debug();
+	}
+	function api(string $method, &$result, ?array $data = NULL):bool
+	{
+		if ($this->request($data === NULL ? 'GET' : 'POST', "{$this->url}{$method}", $data)
+			&& is_array($content = $this->content())
+			&& isset($content['ok'], $content['result'])
+			&& $content['ok']) {
+			$result = $content['result'];
+			return TRUE;
+		}
+		return FALSE;
+		// $this->request("{$this->url}{$method}", $data ? ['method' => 'POST', 'data' => $data] : []);
+		// return $this->status($this->response) === 200
+		// 	&& is_array($content = $this->content())
+		// 	&& ($content['ok'] ?? FALSE) ? $content['result'] : FALSE;
+	}
+	#https://core.telegram.org/bots/api#getupdates
+	function get_updates(int $offset = -1):array
+	{
+		return $this->api('getUpdates', $result, ['offset' => $offset]) ? $result : [];
+	}
+	#https://core.telegram.org/bots/api#setwebhook
+	function set_webhook(?string $url = NULL):bool
+	{
+		$a = $this->api('setWebhook', $result, is_string($url) ? ['url' => $url] : NULL);
+		var_dump($a, $result);
+		return boolval($a);
+	}
+	#https://core.telegram.org/bots/api#getwebhookinfo
+	function get_webhook_info():array
+	{
+		return $this->api('getWebhookInfo',  $result) ? $result : [];
+	}
+	function delete_message(int|string $chat_id, int $message_id):bool
+	{
+		return $this->api('deleteMessage', ['chat_id' => $chat_id, 'message_id' => $message_id]);
+	}
+	#https://core.telegram.org/bots/api
+	function get_me():array
+	{
+		return $this->api('getMe');
+	}
+	#https://core.telegram.org/bots/api#sendmessage
+	function send_message(int|string $chat_id, string $text):array
+	{
+		return $this->api('sendMessage', ['chat_id' => $chat_id, 'text' => $text]);
+	}
+	function message():webapp_client_telegram_message
+	{
+		$message = new webapp_client_telegram_message;
+
+
+
+
+
+
+		return $message;
+
+	}
+
+	static function token(string $token):static
+	{
+		return new static($token);
+	}
+}
