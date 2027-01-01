@@ -16,8 +16,6 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 	public private(set) array $entities = [];
 	function __construct(array $data)
 	{
-		file_put_contents('D:/d/workspace/tg1.txt', json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
-
 		if (isset($data['update_id'], $data['message']['message_id'], $data['message']['from']['id'], $data['message']['chat']['id']))
 		{
 			[$this->update_id, $this->message_id, $this->from_id, $this->chat_id, $this->private, $this->entities] = [
