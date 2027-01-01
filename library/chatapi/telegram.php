@@ -128,7 +128,7 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 		return json_encode([
 			'method' => 'sendMessage',
 			'chat_id' => $this->chat_id,
-			'text' => "收到消息：{$data['message']['text']}",
+			'text' => "收到消息：{$this['message']['text']}",
 			'reply_to_message_id' => $this->message_id,
 		], JSON_UNESCAPED_UNICODE);
 	}
