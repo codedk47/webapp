@@ -12,18 +12,20 @@ https://core.telegram.org/bots/api#available-methods
 class webapp_client_telegram_message extends ArrayObject implements Stringable
 {
 	//public private(set) ?int $update_id, $message_id, $from_id, $chat_id;
+	public private(set) int $chat_id;
 	public private(set) ?string $event;
 	public private(set) bool $private = TRUE;
 	public private(set) array $entities = [];
-
-
-	function __construct(public readonly ?array $data = NULL)
+	function __construct(public readonly array $data = [])
 	{
-		parent::__construct();
 		if (isset($data['update_id']))
 		{
 			next($data);
-			$this->event = key($data);
+			$this->chat_id = match ($this->event = key($data))
+			{
+				'message' => isset($data['message']['chat']['id']) && is_int($data['message']['chat']['id']) ? $data['message']['chat']['id'] : 0,
+				default => 0
+			};
 			//$this->update_id = $data['update_id'];
 
 			
@@ -49,12 +51,17 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 			// // // 	($data['message']['chat']['type'] ?? NULL) === 'private',
 			// // // 	$data['message']['entities'] ?? []
 			// // // ];
-			parent::__construct(['event' => $this->event]);
+			//parent::__construct(['event' => $this->event]);
 		}
 		else
 		{
-			parent::__construct(['chat_id' => $this->chat_id = $data]);
+			$this->chat_id = $data['chat_id'] ?? 0;
 		}
+		parent::__construct(['chat_id' => $this->chat_id]);
+		// else
+		// {
+		// 	parent::__construct(['chat_id' => $this->chat_id = $data]);
+		// }
 		
 
 
@@ -105,6 +112,10 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 		// 	$this->reply_message((string)$error);
 		// }
 	}
+	function is_private():bool
+	{
+		
+	}
 	function entities(string $type):array
 	{
 		$all = [];
@@ -142,9 +153,9 @@ class webapp_client_telegram_message extends ArrayObject implements Stringable
 	{
 		return json_encode($this->getArrayCopy(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 	}
-	function dumpto(string $filename):bool
+	function dumpdata(string $filename):bool
 	{
-		return file_put_contents($filename, (string)$this) !== FALSE;
+		return file_put_contents($filename, json_encode($this->data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) !== FALSE;
 	}
 	function response()
 	{
